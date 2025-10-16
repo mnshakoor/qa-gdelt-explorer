@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quanta Analytica GDELT Explorer</title>
+  <!-- Bootstrap CSS (via CDN) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-31xX7bFuGvLgAt6eFTezQ2I7pTrkZ2/j+DfcQwAtS3VM4B2K47tDps650IvW2zmZ" crossorigin="anonymous">
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha512-UM2u2PKFcfZGHA8jhs4KeJJPWjrZnuLpF9uQNkxuNQ6/G9KJm09SIyY4iTTdbxVywKIjIOYwCDqYNJdhx3LYpg==" crossorigin="">
+  <!-- Custom styles -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-3">
+    <div class="container-fluid">
+      <span class="navbar-brand">Quanta Analytica GDELT Explorer</span>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="container-fluid">
+    <!-- Tabs navigation -->
+    <ul class="nav nav-tabs" id="mainTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="search-tab" data-bs-toggle="tab" data-bs-target="#search" type="button" role="tab" aria-controls="search" aria-selected="true">Search &amp; Results</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="map-tab" data-bs-toggle="tab" data-bs-target="#map" type="button" role="tab" aria-controls="map" aria-selected="false">Map View</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="network-tab" data-bs-toggle="tab" data-bs-target="#network" type="button" role="tab" aria-controls="network" aria-selected="false">Link Network</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="debug-tab" data-bs-toggle="tab" data-bs-target="#debug" type="button" role="tab" aria-controls="debug" aria-selected="false">Invalid Queries</button>
+      </li>
+    </ul>
+
+    <!-- Tabs content -->
+    <div class="tab-content pt-3" id="tabContent">
+      <!-- Search Tab -->
+      <div class="tab-pane fade show active" id="search" role="tabpanel" aria-labelledby="search-tab">
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <h5>Select a Query</h5>
+            <div id="queryButtons" class="d-grid gap-2"></div>
+          </div>
+          <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-end flex-wrap">
+              <div class="mb-3">
+                <label for="maxRecords" class="form-label">Number of Articles</label>
+                <input type="number" id="maxRecords" class="form-control" min="10" max="250" step="10" value="250">
+              </div>
+              <div class="mb-3">
+                <button id="refreshBtn" class="btn btn-secondary me-2">Refresh Results</button>
+                <div class="btn-group" role="group" aria-label="Export group">
+                  <button id="exportJsonBtn" class="btn btn-outline-primary" title="Export as JSON">JSON</button>
+                  <button id="exportCsvBtn" class="btn btn-outline-success" title="Export as CSV">CSV</button>
+                  <button id="exportXmlBtn" class="btn btn-outline-warning" title="Export as XML">XML</button>
+                </div>
+              </div>
+            </div>
+            <div id="resultsInfo" class="alert alert-info d-none" role="alert"></div>
+            <div class="table-responsive" style="max-height:50vh;overflow:auto;">
+              <table id="resultsTable" class="table table-striped table-hover">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Results will be inserted here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Map Tab -->
+      <div class="tab-pane fade" id="map" role="tabpanel" aria-labelledby="map-tab">
+        <div id="mapContainer" class="mb-3">
+          <div id="mapView"></div>
+        </div>
+      </div>
+      <!-- Network Tab -->
+      <div class="tab-pane fade" id="network" role="tabpanel" aria-labelledby="network-tab">
+        <div class="row">
+          <div class="col-md-4">
+            <label for="nodeFilter" class="form-label">Filter nodes</label>
+            <input type="text" id="nodeFilter" class="form-control" placeholder="Enter keyword to highlight">
+          </div>
+        </div>
+        <div id="networkView" class="mt-3"></div>
+      </div>
+      <!-- Debug Tab -->
+      <div class="tab-pane fade" id="debug" role="tabpanel" aria-labelledby="debug-tab">
+        <h5>Invalid Queries</h5>
+        <ul id="invalidList" class="list-group"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS (via CDN) and dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js" integrity="sha384-7wWxS6MPvTDKfoXO2UJ9FODObvFw3spnVhqc8vhsE9diwt09lF9FYl/y5+1Yc8eV" crossorigin="anonymous"></script>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha512-o6Q8HuWHaiDUOa5JpWaj9oXkmKuuNHYsYAGP82LPgAvFp8Z64KbjDg7sWXBJgp7wa9u0J7Pg/CIISrlEPQZlwA==" crossorigin=""></script>
+  <!-- D3.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js" integrity="sha512-lpLLVFnASNl1xmNzZ2wHJgz0Kq5sQsMsNRWFGfH73rQluRYtRXivA6a7Am9QiA+ZSXKUzaSN0v0r3D9q0VeZVA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <!-- FileSaver for client-side downloads -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js" integrity="sha512-5yhuPys+LIDYqlkBbDUL7FS3aVTclvV8ipW0PrZjyqNKyJUK7WFEST7CbESsgWMlMrHHddfWJ2Xd3kfv1pvYwQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <!-- Custom JS -->
+  <script src="app.js"></script>
+</body>
+</html>
